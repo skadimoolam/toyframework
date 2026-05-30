@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Todos</title>
+</head>
+<body>
+  
+  <div id="app"></div>
+
+  <script>
+    let todos = [];
+
+    function createElement(tag, props = {}) {
+      const el = document.createElement(tag)
+
+      // Apply props (events, attributes, styles)
+      for (const [key, value] of Object.entries(props)) {
+        if (key != 'children') {
+          if (key.startsWith('on')) {
+            // onClick -> click, onChange -> change
+            const event = key.slice(2).toLowerCase()
+            el.addEventListener(event, value)
+          } else {
+            el.setAttribute(key, value)
+          }
+        }
+      }
+
+      // Attach children
+      for (const child of props.children || []) {
+        console.log(props.children);
+        if (typeof child === 'string' || typeof child === 'number') {
+          el.appendChild(document.createTextNode(child))
+        } else if (child instanceof Element) {
+          el.appendChild(child)
+        }
+      }
+
+      return el
+    }
+
+    function App(todos) {
+      const remaining = todos.filter(t => !t.done).length
+      const total = todos.length
+
+      // return createElement('div', {
+      //   children: [
+      //     createElement('h1', { children: ['Hello World'] }),
+      //     createElement('h2', { children: ['Hello World H2'] }),
+      //   ],
+      // });
+
+      return createElement('div', {
+        children: [
+          createElement('h1', { children: [`Todos (${remaining} of ${total} left)`]}),
+          
+          createElement('div', {
+            children: [
+              createElement('input', { id: 'todo-input', placeholder: 'Add a todo...' }),
+              createElement('button', {
+                children: ['Add'],
+                onClick: () => {
+                  const input = document.getElementById('todo-input')
+                  const text  = input.value.trim()
+                  if (!text) return
+                  todos.push({ text, done: false })
+                  render() // state changed -> re-render
+                }
+              })
+            ]
+          }),
+
+          createElement('ul', {
+            children: todos.map((todo, index) =>
+              createElement('li', {
+                children: [
+                  createElement('input', {
+                    type: 'checkbox',
+                    ...(todo.done ? { checked: 'true' } : {}),
+                    onChange: () => {
+                      todos[index].done = !todos[index].done
+                      render() // state changed -> re-render
+                    }
+                  }),
+
+                  createElement('span', {
+                    style: todo.done ? 'text-decoration: line-through' : '',
+                    children: [todo.text],
+                  }),
+
+                  createElement('button', {
+                    children: ['Delete'],
+                    onClick: () => {
+                      todos.splice(index, 1)
+                      render() // state changed -> re-render
+                    }
+                  }),
+                ]
+              })
+            ),
+          }),
+        ],
+      })
+    }
+
+    function mount(component, container) {
+      container.innerHTML = ''
+      container.appendChild(component)
+    }
+
+    function render() {
+      const root = document.getElementById('app')
+      console.log(App(todos))
+      mount(App(todos), root)
+    }
+
+    render();
+  </script>
+
+</body>
+</html>
